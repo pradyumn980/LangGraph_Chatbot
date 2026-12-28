@@ -12,12 +12,10 @@ import concurrent.futures
 from typing import TypedDict, Annotated
 
 from dotenv import load_dotenv
-from huggingface_hub import login
 
 from langchain_core.messages import BaseMessage, AIMessage, ToolMessage
 from langchain_core.tools import tool, StructuredTool
-from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
-
+from langchain_groq import ChatGroq
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.checkpoint.memory import InMemorySaver
@@ -39,20 +37,14 @@ logger = logging.getLogger(__name__)
 # Load environment variables & Observability
 # ==========================================
 
-load_dotenv()
+load_dotenv(override=True)
 
 hf_token = os.getenv("HF_TOKEN")
 
 if not hf_token:
     raise ValueError("HF_TOKEN not found in .env file")
 
-os.environ["HUGGINGFACEHUB_API_TOKEN"] = hf_token
-os.environ["HF_TOKEN"] = hf_token
 
-try:
-    login(token=hf_token)
-except Exception as login_err:
-    logger.warning(f"HuggingFace login warning: {login_err}")
 
 # Log Observability / LangSmith configuration status
 tracing_enabled = os.getenv("LANGCHAIN_TRACING_V2", "").lower() == "true"
@@ -233,15 +225,12 @@ tools = [query_knowledge_base, calculate, get_current_time, search_wikipedia] + 
 # HuggingFace Model with Tools Bound
 # ==========================================
 
-llm = HuggingFaceEndpoint(
-    repo_id="meta-llama/Llama-3.1-8B-Instruct",
-    max_new_tokens=512,
-    temperature=0.7,
-    huggingfacehub_api_token=hf_token
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0.2
 )
 
-base_model = ChatHuggingFace(llm=llm)
-model = base_model.bind_tools(tools)
+model = llm.bind_tools(tools)
 
 
 # ==========================================
