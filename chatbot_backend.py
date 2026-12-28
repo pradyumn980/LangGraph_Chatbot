@@ -39,10 +39,6 @@ logger = logging.getLogger(__name__)
 
 load_dotenv(override=True)
 
-hf_token = os.getenv("HF_TOKEN")
-
-if not hf_token:
-    raise ValueError("HF_TOKEN not found in .env file")
 
 
 
